@@ -132,7 +132,7 @@ function drawCharacter(){
  const feet=[];
  function foot(side){
   const blend=smoother(clamp((now-p.transitionStarted)/.62,0,1));
-  const moving=walk?1-blend:(p.transitionFromAction==='walk'?1-blend:0);
+  const moving=walk?blend:(p.transitionFromAction==='walk'?1-blend:0);
   const isWalking=walk||p.transitionFromAction==='walk';
   let gait=P(side*4,-1);
   if(isWalking){
