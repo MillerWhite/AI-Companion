@@ -173,10 +173,10 @@ function drawCharacter(){
  if(mode==='walk')lean=.08*dir;
  if(mode==='jump'||mode==='hop'){crouch=.12;armL=-1.05;armR=-1.05;legL=-.7;legR=.7;}
  if(mode==='dance'){lean=Math.sin(p*2)*.15;armL=Math.sin(p*2)*1.15-1;armR=Math.cos(p*2)*1.15-1;legL=Math.sin(p*2)*.65;legR=-Math.sin(p*2)*.65;}
- if(mode==='wave'){armR=-1.65+Math.sin(t*12)*.28;elbowR=.7+Math.sin(t*12)*.25;}
- if(mode==='stretch'){armL=-2.5;armR=-2.5;lean=-.08;}
- if(mode==='think'){armR=-1.9;elbowR=-1.1;lean=.08;}
- if(mode==='look'||mode==='inspect'){lean=.22;headY-=4*s;armR=-.5;elbowR=.7;}
+ if(mode==='wave'){armR=2.35+Math.sin(t*12)*.18;elbowR=.7+Math.sin(t*12)*.25;}
+ if(mode==='stretch'){armL=3.0;armR=3.0;lean=-.08;}
+ if(mode==='think'){armR=2.25;elbowR=-.55;lean=.08;}
+ if(mode==='look'||mode==='inspect'){lean=.22;headY-=4*s;armR=.55;elbowR=.7;}
  if(mode==='sit'){crouch=.52;bodyY=-40*s;headY=-88*s;legL=1.25;legR=-1.25;armL=.2;armR=-.2;}
  if(mode==='kick'){const k=smooth((t-.18)/.28);legR=lerp(0,-1.55,k);kneeR=lerp(0,-.18,k);lean=-.18;}
  if(mode==='push'){lean=.3;armR=.9;armL=.7;elbowR=-.4;elbowL=.4;}
@@ -195,7 +195,7 @@ function drawCharacter(){
  function arm(side,angle,elbowBias){
    const sh={x:shoulder.x,y:shoulder.y+5*s};
    const upper=29*s,fore=27*s;
-   const a=angle+(side===-1?-.10:.10);
+   const a=angle+.12;
    const elbow={x:sh.x+Math.sin(a+elbowBias)*upper*side,y:sh.y+Math.cos(a+elbowBias)*upper};
    const hand={x:elbow.x+Math.sin(a+elbowBias*.3)*fore*side,y:elbow.y+Math.cos(a+elbowBias*.3)*fore};
    line(sh,elbow,thick*.83);line(elbow,hand,thick*.72);dot(elbow,thick*.38);dot(hand,thick*.43);
@@ -206,9 +206,9 @@ function drawCharacter(){
    const h={x:hip.x+(side*2*s),y:hip.y};
    const upper=35*s,lower=34*s;
    const a=angle+(side===-1?-.06:.06);
-   const kn={x:h.x+Math.sin(a)*upper,y:h.y+Math.cos(a)*upper};
+   const kn={x:h.x+side*4.5*s+Math.sin(a)*upper,y:h.y+Math.cos(a)*upper};
    const footAngle=a+knee;
-   const foot={x:kn.x+Math.sin(footAngle)*lower,y:kn.y+Math.cos(footAngle)*lower};
+   const foot={x:kn.x+side*3*s+Math.sin(footAngle)*lower,y:kn.y+Math.cos(footAngle)*lower};
    line(h,kn,thick*.9);line(kn,foot,thick*.82);dot(kn,thick*.39);
    // compact foot, always clearly readable
    line(foot,{x:foot.x+dir*7*s,y:foot.y+1.5*s},thick*.72);
