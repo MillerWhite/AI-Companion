@@ -21,7 +21,7 @@ const P=(x,y)=>({x,y}),add=(a,b)=>P(a.x+b.x,a.y+b.y),sub=(a,b)=>P(a.x-b.x,a.y-b.
 let W=0,H=0,D=1,ground=0,S=1,last=0,now=0,stars=[],dust=[],clouds=[];
 const memory=loadMemory();
 const mind={curiosity:.66,energy:.86,boredom:.12,comfort:.65,confidence:.48,frustration:.08,loneliness:.28,focus:0,novelty:0,memories:memory.events||[],habits:memory.habits||{},lastThought:0};
-const being={x:0,vx:0,facing:1,action:'wake',actionAge:0,actionDuration:1.8,goal:null,phase:0,breath:0,blink:0,nextBlink:2.4,look:0,lookTarget:0,headAngle:0,turn:0,actionSerial:0,transitionFrom:null,transitionStarted:0,pose:null,prevPose:null,poseVelocity:null,footL:null,footR:null,footLocks:[null,null],world:{left:0,right:0,noticedLeft:false,noticedRight:false,edgeCuriosity:0,attempts:0},thought:'',nextThought:0};
+const being={x:0,vx:0,facing:1,action:'wake',actionAge:0,actionDuration:1.8,goal:null,phase:0,breath:0,blink:0,nextBlink:2.4,look:0,lookTarget:0,headAngle:0,turn:0,actionSerial:0,transitionFrom:null,transitionFromAction:null,transitionStarted:0,pose:null,prevPose:null,poseVelocity:null,footL:null,footR:null,footLocks:[null,null],world:{left:0,right:0,noticedLeft:false,noticedRight:false,edgeCuriosity:0,attempts:0},thought:'',nextThought:0};
 function loadMemory(){try{return JSON.parse(localStorage.getItem('elsewhere-memory-v1')||'{}')}catch(_){return {}}}
 function saveMemory(){try{localStorage.setItem('elsewhere-memory-v1',JSON.stringify({events:mind.memories.slice(-40),habits:mind.habits,seen:Date.now()}))}catch(_){}}
 function remember(event){mind.memories.push({event,t:Date.now()});mind.memories=mind.memories.slice(-40);mind.habits[event]=(mind.habits[event]||0)+1;saveMemory()}
@@ -58,7 +58,7 @@ const ACTIONS={
  hop:{min:1.1,max:1.5,weight:.45},dance:{min:2.2,max:3.6,weight:.3},sit:{min:3,max:5.5,weight:.55},
  sleep:{min:4,max:7,weight:.3},edge:{min:2.2,max:4,weight:.4},turn:{min:.8,max:1.4,weight:0}
 };
-function begin(action,goal=null){const prior=being.action?targetPoseRaw():null;being.transitionFrom=prior;being.transitionStarted=now;being.action=action;being.actionAge=0;being.actionDuration=rand(ACTIONS[action].min,ACTIONS[action].max);being.goal=goal;being.actionSerial++;if(action==='walk'&&goal!==null)being.facing=Math.sign(goal-being.x)||being.facing; if(action==='inspect')being.lookTarget=rand(-.8,.8);else being.lookTarget=0;if(action==='edge')mind.curiosity=clamp(mind.curiosity-.08,0,1)}
+function begin(action,goal=null){const prior=being.action?targetPoseRaw():null;being.transitionFrom=prior;being.transitionFromAction=being.action;being.transitionStarted=now;being.action=action;being.actionAge=0;being.actionDuration=rand(ACTIONS[action].min,ACTIONS[action].max);being.goal=goal;being.actionSerial++;if(action==='walk'&&goal!==null)being.facing=Math.sign(goal-being.x)||being.facing; if(action==='inspect')being.lookTarget=rand(-.8,.8);else being.lookTarget=0;if(action==='edge')mind.curiosity=clamp(mind.curiosity-.08,0,1)}
 function score(action){const h=mind.habits[action]||0,repeatPenalty=h>3?.12:0;const novelty=action==='inspect'||action==='edge'?mind.curiosity*.8:0;const rest=action==='sleep'||action==='sit'? (1-mind.energy)*.95:0;const move=action==='walk'?mind.boredom*.85+mind.curiosity*.24:0;const social=action==='wave'?mind.loneliness*.3:0;const fun=action==='dance'||action==='hop'?mind.boredom*.34:0;return ACTIONS[action].weight+novelty+rest+move+social+fun-repeatPenalty+rand(0,.35)}
 function chooseAction(){
  if(mind.energy<.16){begin(Math.random()<.58?'sleep':'sit');return}
@@ -131,15 +131,17 @@ function drawCharacter(){
  const walk=a==='walk',phase=p.phase;
  const feet=[];
  function foot(side){
-  if(walk){
+  const blend=smoother(clamp((now-p.transitionStarted)/.62,0,1));
+  const moving=walk?1-blend:(p.transitionFromAction==='walk'?1-blend:0);
+  const isWalking=walk||p.transitionFromAction==='walk';
+  let gait=P(side*4,-1);
+  if(isWalking){
    const q=((phase/TAU+(side===1?0:.5))%1+1)%1;
-   if(q<.62)return P(side*4+mix(19,-19,q/.62),-1);
-   const z=(q-.62)/.38;return P(side*4+mix(-19,19,smoother(z)),-Math.sin(Math.PI*z)*14);
+   if(q<.62)gait=P(side*4+mix(19,-19,q/.62),-1);
+   else {const z=(q-.62)/.38;gait=P(side*4+mix(-19,19,smoother(z)),-Math.sin(Math.PI*z)*14);}
   }
-  if(a==='sit')return P(side*20,-8);
-  if(a==='sleep')return P(side*15,-8);
-  if(a==='crouch')return P(side*18,-5);
-  return P(side*12+Math.sin(now+side)*.7,-1);
+  let rest=a==='sit'?P(side*20,-8):a==='sleep'?P(side*15,-8):a==='crouch'?P(side*18,-5):P(side*12+Math.sin(now+side)*.7,-1);
+  return P(mix(rest.x,gait.x,moving),mix(rest.y,gait.y,moving));
  }
  const legLen1=36+comp*3,legLen2=34+comp*2;
  function drawLeg(side,front){
