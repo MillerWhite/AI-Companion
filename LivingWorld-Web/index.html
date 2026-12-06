@@ -120,7 +120,7 @@ function update(dt){
  // Objects: simple 2D rigid-body approximation
  for(const o of objects){
    if(o.type==='ball'||o.type==='cube'){
-     o.vy+=1450*scale/3*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;
+     o.vy+=1450*scale/3*dt;o.y+=o.vy*dt;
      const radius=o.type==='ball'?o.r:o.size*.5;
      const floorY=ground-radius;
      if(o.y>floorY){o.y=floorY;if(Math.abs(o.vy)>55)o.vy=-o.vy*(o.type==='ball'?.58:.22);else o.vy=0;o.vx*=Math.pow(.18,dt);}
@@ -146,7 +146,7 @@ function drawBall(o){
  ctx.restore();
 }
 function drawCube(o){
- ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.rot*.45);
+ ctx.save();ctx.translate(o.x,o.y+o.size*.5);ctx.rotate(o.rot*.45);
  ctx.strokeStyle='#f5f5f5';ctx.lineWidth=2.5;
  const s=o.size;ctx.strokeRect(-s/2,-s,s,s);
  ctx.beginPath();ctx.moveTo(-s/2,-s);ctx.lineTo(-s*.22,-s*1.25);ctx.lineTo(s*.78,-s*1.25);ctx.lineTo(s/2,-s);ctx.moveTo(s/2,-s);ctx.lineTo(s*.78,-s*1.25);ctx.moveTo(s*.78,-s*1.25);ctx.lineTo(s*.78,-s*.25);ctx.lineTo(s/2,0);ctx.stroke();
