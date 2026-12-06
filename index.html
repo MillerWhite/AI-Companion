@@ -121,55 +121,79 @@ function targetPose(){
  if(t>=1)being.transitionFrom=null;return out;
 }
 function drawCharacter(){
- const p=being,a=p.action,pose=targetPose(),Scl=S,white='#e5edf7',soft='#c4d2e3';
- const x=p.x,rootY=ground-pose.hop;
- ctx.save();ctx.translate(x,rootY);ctx.scale(p.facing,1);ctx.scale(Scl,Scl);
- const b=Math.sin(p.breath*1.55)*.75,comp=pose.compression;
- const hip=P(pose.lean*10,-68+pose.rootY+b+comp*14),chest=P(pose.lean*19,-125+pose.rootY+b*.55+comp*5),neck=P(chest.x+pose.lean*2,-140+pose.rootY+b*.4);
- const head=P(chest.x+pose.headX,-164+pose.rootY+b*.35+comp*2);
- const headAngle=pose.headRot+Math.sin(now*.45)*.012;
+ const p=being,a=p.action,pose=targetPose(),white='#eaf1fa',soft='#cbd8e8';
+ const x=p.x,rootY=ground-pose.hop,scale=S;
+ ctx.save();ctx.translate(x,rootY);ctx.scale(p.facing*scale,scale);
+ const breath=Math.sin(p.breath*1.55),compression=pose.compression;
+ const hip=P(pose.lean*8,-69+pose.rootY+breath*.45+compression*12);
+ const chest=P(pose.lean*17,-119+pose.rootY+breath*.28+compression*5);
+ const neck=P(chest.x+pose.lean*1.5,-135+pose.rootY+breath*.2);
+ const head=P(chest.x+pose.headX,-159+pose.rootY+breath*.18+compression*2);
  const walk=a==='walk',phase=p.phase;
- const feet=[];
  function foot(side){
   const blend=smoother(clamp((now-p.transitionStarted)/.62,0,1));
   const moving=walk?blend:(p.transitionFromAction==='walk'?1-blend:0);
   const isWalking=walk||p.transitionFromAction==='walk';
-  let gait=P(side*4,-1);
+  let gait=P(side*5,-1);
   if(isWalking){
    const q=((phase/TAU+(side===1?0:.5))%1+1)%1;
-   if(q<.62)gait=P(side*4+mix(19,-19,q/.62),-1);
-   else {const z=(q-.62)/.38;gait=P(side*4+mix(-19,19,smoother(z)),-Math.sin(Math.PI*z)*14);}
+   if(q<.62)gait=P(side*5+mix(18,-18,q/.62),-1);
+   else{const z=(q-.62)/.38;gait=P(side*5+mix(-18,18,smoother(z)),-Math.sin(Math.PI*z)*12);}
   }
-  let rest=a==='sit'?P(side*20,-8):a==='sleep'?P(side*15,-8):a==='crouch'?P(side*18,-5):P(side*12+Math.sin(now+side)*.7,-1);
+  const rest=a==='sit'?P(side*20,-8):a==='sleep'?P(side*15,-8):a==='crouch'?P(side*18,-5):P(side*12,-1);
   return P(mix(rest.x,gait.x,moving),mix(rest.y,gait.y,moving));
  }
- const legLen1=36+comp*3,legLen2=34+comp*2;
+ function strokeLimb(start,joint,end,width,color){
+  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.beginPath();ctx.moveTo(start.x,start.y);
+  ctx.quadraticCurveTo(mix(start.x,joint.x,.52),mix(start.y,joint.y,.52)-.7,joint.x,joint.y);
+  ctx.quadraticCurveTo(mix(joint.x,end.x,.48),mix(joint.y,end.y,.48)+.5,end.x,end.y);ctx.stroke();
+ }
+ // Legs: identical bone lengths, knees deliberately bend outward on both sides.
  function drawLeg(side,front){
-  const root=P(hip.x+side*5,hip.y+1),f=foot(side),k=solve2(root,legLen1,legLen2,f,side);
-  line([root,P(mix(root.x,k.x,.5)+side*1.4,mix(root.y,k.y,.5)),k],5.7,front?white:soft);
-  line([k,P(mix(k.x,f.x,.5)+side*.8,mix(k.y,f.y,.5)),f],5.1,front?white:soft);
-  dot(k,2.4,front?white:soft);const toe=P(f.x+10,f.y+1);line([f,P(f.x+4,f.y+2),toe],3.8,front?white:soft);
+  const root=P(hip.x+side*6,hip.y+1),end=foot(side);
+  const knee=solve2(root,39,38,end,-side);
+  const color=front?white:soft;
+  strokeLimb(root,knee,end,5.5,color);
+  dot(knee,2.2,color);
+  const toe=P(end.x+10,end.y+1);
+  ctx.strokeStyle=color;ctx.lineWidth=3.7;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(end.x,end.y);ctx.quadraticCurveTo(end.x+4,end.y+2,toe.x,toe.y);ctx.stroke();
  }
  drawLeg(-1,false);drawLeg(1,true);
- line([P(hip.x,hip.y-1),P(hip.x-2+Math.sin(now*.8)*.6,-96+pose.rootY+b*.7),chest],6.3,white);
- dot(hip,2.8,white);dot(chest,2.8,white);line([chest,neck],3.8,white);
+ // One continuous, gently curved torso instead of disconnected stick segments.
+ ctx.strokeStyle=white;ctx.lineWidth=6.1;ctx.lineCap='round';ctx.lineJoin='round';
+ ctx.beginPath();ctx.moveTo(hip.x,hip.y-1);
+ ctx.bezierCurveTo(hip.x-1+pose.lean*4,-88+pose.rootY, chest.x+pose.lean*2,-104+pose.rootY,chest.x,chest.y);ctx.stroke();
+ dot(hip,2.6,white);
+ // Neck and clavicle are kept short and centered.
+ ctx.strokeStyle=white;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(chest.x,chest.y);ctx.lineTo(neck.x,neck.y);ctx.stroke();
+ // Arms use the same two-bone IK as the legs; hand targets define gestures.
  function drawArm(side,front){
-  const shoulder=P(chest.x+side*6,chest.y+7);
-  const lift=side===1?pose.armLiftR:pose.armLiftL,rot=side===1?pose.armR:pose.armL;
-  let upperAngle=(side===1?-.92:-2.22)+rot+lift*.48,foreAngle=(side===1?1.12:2.02)+rot*.72+lift*.55;
-  let upper=27,fore=25;
-  if(a==='sit'){upperAngle+=side===1?.4:-.4;foreAngle+=side===1?.3:-.3}
-  const elbow=P(shoulder.x+Math.cos(upperAngle)*upper,shoulder.y+Math.sin(upperAngle)*upper);
-  const hand=P(elbow.x+Math.cos(foreAngle)*fore,elbow.y+Math.sin(foreAngle)*fore);
-  line([shoulder,P(mix(shoulder.x,elbow.x,.52)+side*1.2,mix(shoulder.y,elbow.y,.52)-.8),elbow],5.3,front?white:soft);
-  line([elbow,P(mix(elbow.x,hand.x,.5)+side*.6,mix(elbow.y,hand.y,.5)+.6),hand],4.8,front?white:soft);
-  dot(elbow,2.3,front?white:soft);dot(hand,2.3,front?white:soft);
+  const shoulder=P(chest.x+side*8,chest.y+5);
+  const lift=side===1?pose.armLiftR:pose.armLiftL;
+  const rotation=side===1?pose.armR:pose.armL;
+  let hand=P(side*22+rotation*9,-62+lift*43);
+  if(a==='wave'&&side===1)hand=P(31,-119+rotation*5);
+  if(a==='inspect'&&side===1)hand=P(24,-132);
+  if(a==='stretch')hand=P(side*15,-164);
+  if(a==='sit')hand=P(side*23,-77);
+  if(a==='sleep')hand=P(side*25,-84);
+  if(a==='crouch')hand=P(side*25,-48);
+  if(a==='dance')hand=P(side*(24+Math.sin(p.actionAge*4)*7),-105+Math.sin(p.actionAge*3+side)*9);
+  const elbow=solve2(shoulder,29,27,hand,-side);
+  const color=front?white:soft;
+  strokeLimb(shoulder,elbow,hand,5.1,color);
+  dot(elbow,2.15,color);dot(hand,1.8,color);
  }
  drawArm(-1,false);drawArm(1,true);
- ctx.save();ctx.translate(head.x,head.y);ctx.rotate(headAngle);ctx.strokeStyle=white;ctx.lineWidth=4.8;ctx.lineCap='round';ctx.beginPath();ctx.arc(0,0,16.5,0,TAU);ctx.stroke();
- if(p.blink>0){ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(5,-2);ctx.lineTo(9,-2);ctx.stroke()}else dot(P(7,-2),1.35,white);
+ // Head remains circular and attached to the neck; no perspective distortion.
+ ctx.save();ctx.translate(head.x,head.y);ctx.rotate(pose.headRot+Math.sin(now*.45)*.012);
+ ctx.strokeStyle=white;ctx.lineWidth=4.8;ctx.lineCap='round';ctx.beginPath();ctx.arc(0,0,16.5,0,TAU);ctx.stroke();
+ if(p.blink>0){ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(5,-2);ctx.lineTo(9,-2);ctx.stroke();}
+ else dot(P(7,-2),1.35,white);
  ctx.strokeStyle='rgba(229,237,247,.8)';ctx.lineWidth=1.1;ctx.beginPath();ctx.arc(7,4,2.1,.2,1.8);ctx.stroke();ctx.restore();
- if(a==='sleep'){ctx.globalAlpha=.5;ctx.font='12px system-ui';ctx.fillStyle=soft;ctx.fillText('z',24,-183);ctx.globalAlpha=1}
+ if(a==='sleep'){ctx.globalAlpha=.5;ctx.font='12px system-ui';ctx.fillStyle=soft;ctx.fillText('z',24,-183);ctx.globalAlpha=1;}
  ctx.restore();
 }
 function frame(ts){const dt=Math.min(.033,Math.max(.001,(ts-last)/1000||.016));last=ts;update(dt);background(dt);drawCharacter();requestAnimationFrame(frame)}
