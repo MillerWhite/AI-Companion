@@ -16,12 +16,21 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      - name: Publish self-contained Windows x64
-        run: dotnet publish LivingWorld/LivingWorld.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
-      - name: Upload ready-to-run app
+      - name: Publish lightweight test build (requires .NET 8 Desktop Runtime)
+        run: dotnet publish LivingWorld/LivingWorld.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o publish-light
+      - name: Upload lightweight test build
+        uses: actions/upload-artifact@v4
+        with:
+          name: LIVING-WORLD-Test-Light
+          path: publish-light/LivingWorld.exe
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish standalone Windows x64 build
+        run: dotnet publish LivingWorld/LivingWorld.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish-full
+      - name: Upload standalone app
         uses: actions/upload-artifact@v4
         with:
           name: LIVING-WORLD-Windows-x64
-          path: publish/LivingWorld.exe
+          path: publish-full/LivingWorld.exe
           if-no-files-found: error
           retention-days: 30
