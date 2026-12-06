@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -30,6 +31,7 @@ internal sealed class Resident
     public double TargetX { get; set; }
     public int Partner { get; set; } = -1;
     public List<string> Memories { get; set; } = new();
+    [JsonIgnore]
     public Random Rng { get; } = new();
     public string Goal { get; set; } = "explore";
 }
