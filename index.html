@@ -30,10 +30,11 @@ function resize(){
 }
 addEventListener('resize',resize,{passive:true});resize();
 const v=(x,y)=>({x,y}),add=(a,b)=>v(a.x+b.x,a.y+b.y),sub=(a,b)=>v(a.x-b.x,a.y-b.y),mul=(a,s)=>v(a.x*s,a.y*s),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-function solve2(a,b,target,pole=1){
- const dx=target.x-a.x,dy=target.y-a.y,d=clamp(Math.hypot(dx,dy),Math.abs(a-b)+.001, a+b-.001);
- const base=Math.atan2(dy,dx),c=clamp((a*a+d*d-b*b)/(2*a*d),-1,1),ang=Math.acos(c);
- return v(a.x+Math.cos(base+pole*ang)*a,a.y+Math.sin(base+pole*ang)*a);
+function solve2(origin,lenA,lenB,target,pole=1){
+ const dx=target.x-origin.x,dy=target.y-origin.y;
+ const d=clamp(Math.hypot(dx,dy),Math.abs(lenA-lenB)+.001,lenA+lenB-.001);
+ const base=Math.atan2(dy,dx),c=clamp((lenA*lenA+d*d-lenB*lenB)/(2*lenA*d),-1,1),ang=Math.acos(c);
+ return v(origin.x+Math.cos(base+pole*ang)*lenA,origin.y+Math.sin(base+pole*ang)*lenA);
 }
 function stroke(points,width,color,alpha=1){
  ctx.globalAlpha=alpha;ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);
