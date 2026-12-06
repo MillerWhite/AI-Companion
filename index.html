@@ -111,9 +111,9 @@ function drawCharacter(){
   const q=(ph-stance)/(1-stance);return v(-step/2+step*smoother(q),-2-Math.sin(Math.PI*q)*(run?20:13));
  }
  function leg(side,front){
-  const hip=v(hipX(side),hip.y),foot=footTarget(side);
-  const knee=solve2(hip,51,49,foot,side===1?1:-1);
-  stroke([hip,v(mix(hip.x,knee.x,.5)+(front?2:-2),mix(hip.y,knee.y,.5)),knee],6.3,front?white:soft);
+  const legRoot=v(hipX(side),hip.y),foot=footTarget(side);
+  const knee=solve2(legRoot,51,49,foot,side===1?1:-1);
+  stroke([legRoot,v(mix(legRoot.x,knee.x,.5)+(front?2:-2),mix(legRoot.y,knee.y,.5)),knee],6.3,front?white:soft);
   stroke([knee,v(mix(knee.x,foot.x,.5)+(front?1:-1),mix(knee.y,foot.y,.5)),foot],5.5,front?white:soft);
   dot(knee,2.7,front?white:soft);
   const toe=v(foot.x+12,foot.y+1);stroke([foot,v(foot.x+5,foot.y+3),toe],4.3,front?white:soft);dot(toe,1.8,front?white:soft);
