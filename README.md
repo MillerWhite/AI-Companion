@@ -1,32 +1,22 @@
-# LIVING WORLD
+# LIVING WORLD — Browser Edition
 
-A full-screen 2D autonomous world for Windows 11: pure black canvas, luminous white residents, expressive procedural gestures, autonomous goals, social behavior and persistent memory.
+A local, offline-first browser animation sandbox for Windows. The current prototype focuses on one large, featureless white stick figure on a black stage with a visible floor and four permanent props: a ball, cube, chair and table.
 
-## Lightweight test build (recommended for quick testing)
+## Run locally
 
-1. Install the **.NET 8 Desktop Runtime (x64)** once: https://aka.ms/dotnet/8.0/windowsdesktop-runtime-win-x64.exe
-2. Open the **Actions** tab in this repository.
-3. Select the latest successful **Build LIVING WORLD** workflow run.
-4. Download **LIVING-WORLD-Test-Light**, extract it and run `LivingWorld.exe`.
+1. Download the repository (Code → Download ZIP) and extract it.
+2. Double-click `run.bat`.
+3. The browser opens `LivingWorld-Web/index.html`.
 
-This is a small framework-dependent executable. It requires the Desktop Runtime, but not the .NET SDK, Visual Studio or a source build.
+No .NET, SDK, server, external library, internet connection or account is required. The page uses local Canvas rendering and browser storage only. It can also be opened directly by double-clicking `LivingWorld-Web/index.html`.
 
-## Standalone build (no runtime installation)
+## Interaction
 
-Download **LIVING-WORLD-Windows-x64** from the same workflow run. It includes the .NET runtime and is substantially larger, but runs on a clean Windows 11 PC.
+- The character acts autonomously: walking, running, jumping, waving, dancing, stretching, resting and investigating objects.
+- Move the mouse around the stage to attract its attention.
+- Click near the character to make it hop; click farther away to make it run toward the pointer.
+- Position and a small amount of state are saved in browser storage when available.
 
-## Run from source
+## Project direction
 
-For development only, install the .NET 8 SDK and run `run.bat` or open `LivingWorld/LivingWorld.csproj` in Visual Studio.
-
-## Controls
-
-Press **Esc** or **Alt+F4** to close. There is no in-world HUD, pause button, control panel or game menu.
-
-## Current behavior
-
-Residents independently explore, rest, wave, think, point, stretch, shrug, play, dance, sleep and approach one another. Their needs and short memories influence the next action. State is saved automatically in `%LOCALAPPDATA%\LivingWorld\world.json`.
-
-## Scope
-
-This is a local autonomous behavior simulation, not sentience. Character acting is procedural and state-driven; no external AI service or phone app is required.
+One character only. No face, HUD, menus or game interface. The character is designed to be prominent on screen. This is an early browser prototype: movement and object physics are procedural approximations and will be refined through testing and feedback. It is not sentient and does not use a cloud AI service.
