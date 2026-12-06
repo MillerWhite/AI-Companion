@@ -3,128 +3,123 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#05070b">
-<title>Little Elsewhere — a tiny life</title>
+<meta name="theme-color" content="#070a10">
+<title>Little Elsewhere — a small life</title>
 <style>
-:root{color-scheme:dark;--white:#f4f6fa;--muted:#758092;--glass:rgba(9,13,20,.62);--edge:rgba(200,218,244,.14)}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05070b;color:var(--white);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-body{background:radial-gradient(ellipse at 50% 78%,#172131 0%,#0b111b 42%,#05070b 100%)}
-#world{display:block;width:100vw;height:100dvh;touch-action:manipulation;cursor:crosshair}
-.top{position:fixed;top:26px;left:30px;display:flex;align-items:center;gap:12px;pointer-events:none}
-.orb{width:8px;height:8px;border-radius:50%;background:#edf5ff;box-shadow:0 0 7px #fff,0 0 18px #9dcaff}
-.name{font-size:10px;letter-spacing:.27em;text-transform:uppercase;color:#dce4ef}.tag{margin-top:5px;font-size:9px;letter-spacing:.12em;color:#697587}
-.mood{position:fixed;right:30px;top:25px;text-align:right;font-size:9px;letter-spacing:.2em;color:#6d798a;text-transform:uppercase;pointer-events:none}
-.mood strong{display:block;margin-top:7px;color:#dce5f0;font-weight:500;letter-spacing:.13em;font-size:10px}
-.bottom{position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:6px;border:1px solid var(--edge);border-radius:15px;background:var(--glass);backdrop-filter:blur(18px);box-shadow:0 16px 55px #0007}
-button{border:0;border-radius:10px;padding:10px 13px;background:transparent;color:#8995a5;font:inherit;font-size:10px;letter-spacing:.04em;cursor:pointer;transition:background .2s,color .2s,transform .2s}
-button:hover{background:#202a38;color:#fff}button:active{transform:scale(.96)}button.active{background:#e8edf4;color:#101722}
-.sound{position:fixed;right:27px;bottom:max(24px,env(safe-area-inset-bottom));border:1px solid var(--edge);background:var(--glass);backdrop-filter:blur(14px);color:#9ba8b9}
-.sound.enabled{color:#f2f6fc;border-color:#637b98}
-.hint{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);white-space:nowrap;font-size:9px;letter-spacing:.17em;text-transform:uppercase;color:#566273;pointer-events:none;transition:opacity .5s}
-@media(max-width:620px){.top{left:17px;top:18px}.mood{right:17px;top:18px}.bottom{bottom:max(17px,env(safe-area-inset-bottom));gap:0;padding:5px}.bottom button{padding:10px 9px;font-size:9px}.sound{right:15px;bottom:82px}.hint{bottom:78px;font-size:8px}}
-@media(max-width:390px){.bottom button{padding:9px 7px;font-size:8px}}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070a10}
+body{background:radial-gradient(ellipse at 50% 82%,#182433 0%,#0b121d 48%,#070a10 100%);font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+canvas{display:block;width:100vw;height:100dvh}
+.brand{position:fixed;top:27px;left:30px;pointer-events:none;opacity:.72}
+.brand b{display:block;color:#dce7f5;font-size:10px;font-weight:500;letter-spacing:.28em;text-transform:uppercase}
+.brand span{display:block;margin-top:6px;color:#8190a3;font-size:9px;letter-spacing:.16em}
+@media(max-width:600px){.brand{top:18px;left:18px}.brand b{font-size:9px}}
 </style>
 </head>
 <body>
-<canvas id="world" aria-label="A small animated companion in a quiet night world"></canvas>
-<div class="top"><span class="orb"></span><div><div class="name">Little Elsewhere</div><div class="tag">a tiny life, happening quietly</div></div></div>
-<div class="mood">RIGHT NOW<strong id="mood">WANDERING</strong></div>
-<div class="hint" id="hint">tap the world to get their attention</div>
-<nav class="bottom" aria-label="Character actions">
-<button data-mode="wander" class="active">Wander</button><button data-mode="follow">Come here</button><button data-mode="sit">Rest</button><button data-mode="dance">Dance</button><button data-mode="sleep">Sleep</button>
-</nav>
-<button class="sound" id="sound" aria-pressed="false">♫ Sound off</button>
+<canvas id="world" aria-label="A quiet animated world with a little wandering character"></canvas>
+<div class="brand"><b>Little Elsewhere</b><span>A SMALL LIFE, ON ITS OWN</span></div>
 <script>
 (()=>{'use strict';
-const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
-const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a),mix=(a,b,t)=>a+(b-a)*t;
-let W=innerWidth,H=innerHeight,D=1,ground=H*.77,last=0,time=0,stars=[],motes=[],sound=false,audio=null,lastStep=0;
-const dude={x:W*.48,v:0,phase:0,look:1,mode:'wander',elapsed:0,duration:3,target:W*.72,jump:0,gesture:0,blink:0,nextBlink:3,energy:.9};
-const props=[{kind:'ball',x:W*.2,y:0,r:17,vx:0,vy:0,rot:0},{kind:'lantern',x:W*.77,y:0,r:15,p:0},{kind:'stone',x:W*.39,y:0,s:25,vx:0,vy:0,rot:0}];
-function resize(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*D;canvas.height=H*D;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(D,0,0,D,0,0);ground=H*.77;stars=Array.from({length:Math.max(45,Math.floor(W*H/6500))},()=>({x:Math.random()*W,y:Math.random()*ground*.86,r:rand(.35,1.3),a:rand(.12,.62),p:rand(0,7)}));motes=Array.from({length:42},()=>({x:Math.random()*W,y:rand(ground-160,H),r:rand(.5,1.5),v:rand(5,17),a:rand(.05,.23)}));dude.x=clamp(dude.x,30,W-30);props[0].x=W*.2;props[1].x=W*.78;props[2].x=W*.4;props.forEach(p=>p.y=ground);}
-resize();addEventListener('resize',resize);
-function audioInit(){if(!audio)audio=new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();}
-function chirp(freq=440,dur=.08,wave='sine',vol=.018){if(!sound)return;audioInit();const o=audio.createOscillator(),g=audio.createGain();o.type=wave;o.frequency.setValueAtTime(freq,audio.currentTime);g.gain.setValueAtTime(vol,audio.currentTime);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+dur);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+dur);}
-function setMode(mode,manual=false){dude.mode=mode;dude.elapsed=0;dude.duration=mode==='sleep'?12:mode==='sit'?rand(4,7):rand(2,4);if(mode==='jump'){dude.jump=1;chirp(560,.13)}if(mode==='dance')chirp(520,.1);if(mode==='sit')chirp(320,.12);if(mode==='sleep')chirp(240,.28);$('mood').textContent=mode==='wander'?'WANDERING':mode.toUpperCase();document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));$('hint').style.opacity=manual?'1':'.45';}
-document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.mode==='follow'){dude.target=pointer.x||W*.5;}setMode(b.dataset.mode,true)}));
-$('sound').addEventListener('click',e=>{sound=!sound;e.currentTarget.textContent=sound?'♫ Sound on':'♫ Sound off';e.currentTarget.classList.toggle('enabled',sound);e.currentTarget.setAttribute('aria-pressed',String(sound));if(sound){audioInit();chirp(660,.1)}});
-let pointer={x:W*.5,y:ground,down:false};
-canvas.addEventListener('pointerdown',e=>{pointer={x:e.clientX,y:e.clientY,down:true};if(Math.abs(e.clientY-ground)<H*.25){dude.target=clamp(e.clientX,25,W-25);dude.look=Math.sign(dude.target-dude.x)||dude.look;setMode('follow',true);chirp(690,.07)}else{dude.look=e.clientX>dude.x?1:-1;dude.gesture=1;chirp(820,.08)}});
-addEventListener('pointerup',()=>pointer.down=false);
+const canvas=document.getElementById('world'),c=canvas.getContext('2d');
+const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
+let W=innerWidth,H=innerHeight,D=1,ground=H*.78,t=0,last=0,stars=[],dust=[],clouds=[];
+const soul={x:W*.48,v:0,dir:1,phase:0,state:'idle',age:0,for:2.8,goal:W*.7,breath:0,blink:0,nextBlink:2.4,look:0,gesture:0,energy:.8,turn:0,step:0};
+function resize(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*D;canvas.height=H*D;canvas.style.width=W+'px';canvas.style.height=H+'px';c.setTransform(D,0,0,D,0,0);ground=H*.78;stars=Array.from({length:Math.max(55,Math.floor(W*H/5200))},()=>({x:Math.random()*W,y:Math.random()*ground*.9,r:rnd(.35,1.25),a:rnd(.15,.7),p:rnd(0,7)}));dust=Array.from({length:48},()=>({x:Math.random()*W,y:rnd(ground-170,H),r:rnd(.45,1.35),v:rnd(3,13),a:rnd(.04,.18),phase:rnd(0,7)}));clouds=Array.from({length:4},(_,i)=>({x:i*W/3+rnd(-100,100),y:rnd(ground*.18,ground*.48),w:rnd(90,190),v:rnd(2,5),a:rnd(.012,.035)}));soul.x=clamp(soul.x,35,W-35);soul.goal=clamp(soul.goal,35,W-35)}
+addEventListener('resize',resize);resize();
 function background(dt){
- const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#05070c');g.addColorStop(.58,'#0b121d');g.addColorStop(1,'#141e2b');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
- // moon glow
- const mx=W*.79,my=H*.19,moon=ctx.createRadialGradient(mx,my,2,mx,my,Math.min(W,H)*.22);moon.addColorStop(0,'rgba(189,215,246,.11)');moon.addColorStop(1,'rgba(189,215,246,0)');ctx.fillStyle=moon;ctx.fillRect(mx-Math.min(W,H)*.22,my-Math.min(W,H)*.22,Math.min(W,H)*.44,Math.min(W,H)*.44);
- ctx.fillStyle='rgba(224,235,249,.7)';ctx.beginPath();ctx.arc(mx,my,Math.max(9,Math.min(W,H)*.016),0,Math.PI*2);ctx.fill();
- stars.forEach(s=>{ctx.fillStyle='rgba(224,236,251,'+(s.a*(.72+.28*Math.sin(time+s.p)))+')';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill()});
- // far hills
- ctx.fillStyle='#0a111a';ctx.beginPath();ctx.moveTo(0,ground);for(let x=0;x<=W+20;x+=24)ctx.lineTo(x,ground-30-Math.sin(x*.006+1.3)*21-Math.sin(x*.015)*8);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
- const haze=ctx.createLinearGradient(0,ground-65,0,ground+80);haze.addColorStop(0,'rgba(148,185,225,0)');haze.addColorStop(.55,'rgba(148,185,225,.08)');haze.addColorStop(1,'rgba(148,185,225,0)');ctx.fillStyle=haze;ctx.fillRect(0,ground-65,W,145);
- ctx.strokeStyle='rgba(209,224,243,.34)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,ground);ctx.lineTo(W,ground);ctx.stroke();
- motes.forEach(m=>{m.y-=m.v*dt;if(m.y<ground-180){m.y=ground+rand(0,35);m.x=rand(0,W)}ctx.fillStyle='rgba(214,231,251,'+m.a+')';ctx.beginPath();ctx.arc(m.x,m.y,m.r,0,Math.PI*2);ctx.fill()});
+ const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#070a10');g.addColorStop(.52,'#0c1420');g.addColorStop(1,'#172333');c.fillStyle=g;c.fillRect(0,0,W,H);
+ const mx=W*.79,my=H*.19,R=Math.min(W,H)*.25,glow=c.createRadialGradient(mx,my,2,mx,my,R);glow.addColorStop(0,'rgba(169,198,231,.095)');glow.addColorStop(1,'rgba(169,198,231,0)');c.fillStyle=glow;c.fillRect(mx-R,my-R,R*2,R*2);
+ c.fillStyle='rgba(220,232,247,.7)';c.beginPath();c.arc(mx,my,Math.max(8,Math.min(W,H)*.014),0,Math.PI*2);c.fill();
+ for(const s of stars){c.fillStyle='rgba(224,235,248,'+(s.a*(.78+.22*Math.sin(t*.7+s.p)))+')';c.beginPath();c.arc(s.x,s.y,s.r,0,Math.PI*2);c.fill()}
+ for(const q of clouds){q.x+=q.v*dt;if(q.x-q.w>W)q.x=-q.w;c.fillStyle='rgba(144,169,197,'+q.a+')';c.beginPath();c.ellipse(q.x,q.y,q.w,q.w*.18,0,0,Math.PI*2);c.fill()}
+ c.fillStyle='#0a111a';c.beginPath();c.moveTo(0,ground);for(let x=0;x<=W+25;x+=24)c.lineTo(x,ground-27-Math.sin(x*.006+1.3)*20-Math.sin(x*.015)*8);c.lineTo(W,H);c.lineTo(0,H);c.fill();
+ const haze=c.createLinearGradient(0,ground-55,0,ground+80);haze.addColorStop(0,'rgba(142,177,214,0)');haze.addColorStop(.55,'rgba(142,177,214,.075)');haze.addColorStop(1,'rgba(142,177,214,0)');c.fillStyle=haze;c.fillRect(0,ground-55,W,135);
+ c.strokeStyle='rgba(183,204,229,.18)';c.lineWidth=1;c.beginPath();c.moveTo(0,ground);c.lineTo(W,ground);c.stroke();
+ for(const p of dust){p.y-=p.v*dt;if(p.y<ground-180){p.y=ground+rnd(0,45);p.x=rnd(0,W)}p.x+=Math.sin(t*.5+p.phase)*dt*3;c.fillStyle='rgba(208,225,246,'+p.a+')';c.beginPath();c.arc(p.x,p.y,p.r,0,Math.PI*2);c.fill()}
 }
-function limb(a,b,w=2.6){ctx.lineWidth=w;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}
-function drawProp(p){
- ctx.save();ctx.translate(p.x,p.y);
- if(p.kind==='ball'){ctx.translate(0,-p.r);ctx.rotate(p.rot);ctx.strokeStyle='#e8eef7';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,p.r,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(-2,0,p.r*.62,-1.2,1.1);ctx.stroke();}
- if(p.kind==='stone'){ctx.translate(0,-p.s/2);ctx.rotate(p.rot);ctx.strokeStyle='rgba(225,235,248,.72)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-p.s/2,p.s/2);ctx.lineTo(-p.s*.3,-p.s*.35);ctx.lineTo(p.s*.28,-p.s/2);ctx.lineTo(p.s/2,p.s/2);ctx.closePath();ctx.stroke();}
- if(p.kind==='lantern'){ctx.translate(0,-p.r-4);const gl=ctx.createRadialGradient(0,0,1,0,0,48);gl.addColorStop(0,'rgba(255,215,151,.22)');gl.addColorStop(1,'rgba(255,215,151,0)');ctx.fillStyle=gl;ctx.fillRect(-48,-48,96,96);ctx.strokeStyle='rgba(255,224,177,.8)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,p.r*.65,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#ffe0ad';ctx.beginPath();ctx.arc(0,0,3,0,Math.PI*2);ctx.fill();}
- ctx.restore();
-}
-function character(dt){
- const x=dude.x,walking=dude.mode==='wander'||dude.mode==='follow',sleep=dude.mode==='sleep',sit=dude.mode==='sit',dance=dude.mode==='dance';
- const speed=Math.min(1,Math.abs(dude.v)/125),gait=Math.sin(dude.phase),bob=walking?Math.abs(Math.sin(dude.phase*2))*3*speed:Math.sin(time*1.7)*1.1;
- const jumpY=dude.jump>0?Math.sin((1-dude.jump)*Math.PI)*55:0,y=ground-bob-jumpY;
- ctx.save();ctx.translate(x,y);ctx.scale(dude.look,1);ctx.strokeStyle='#f4f6fa';ctx.fillStyle='#f4f6fa';ctx.shadowColor='#dceaff';ctx.shadowBlur=8;
- const torso={x:0,y:-35},shoulder={x:0,y:-66},head={x:0,y:-88};
- if(sleep){limb({x:0,y:-32},{x:10,y:-15});limb({x:10,y:-15},{x:25,y:-12});limb({x:0,y:-32},{x:-12,y:-19});ctx.beginPath();ctx.arc(-3,-48,10,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;ctx.font='12px system-ui';ctx.fillText('z',17,-57+Math.sin(time*2)*2);ctx.fillText('z',27,-69+Math.sin(time*2+1)*2);}
- else if(sit){limb(torso,{x:0,y:-18},3);limb({x:0,y:-18},{x:17,y:-12},3);limb({x:17,y:-12},{x:28,y:-12},3);limb({x:0,y:-18},{x:-14,y:-12},3);limb({x:-14,y:-12},{x:-25,y:-12},3);limb(shoulder,{x:-11,y:-24});limb(shoulder,{x:12,y:-24});ctx.beginPath();ctx.arc(0,-53,11,0,Math.PI*2);ctx.stroke();}
- else{
-   const stride=walking?gait*.72:0,armSwing=walking?gait*.62:0;
-   let aL=-armSwing,aR=armSwing,eL=0,eR=0,lL=stride,lR=-stride,kL=Math.max(0,-gait)*.35,kR=Math.max(0,gait)*.35,lean=dude.mode==='run'?.2:0;
-   if(dance){aL=-1+Math.sin(time*5)*.8;aR=-1+Math.cos(time*5)*.8;lL=Math.sin(time*5)*.5;lR=-lL;lean=Math.sin(time*2)*.12}
-   if(dude.mode==='wave'){aR=-2.3+Math.sin(time*10)*.18;eR=.6}
-   if(dude.mode==='stretch'){aL=-2.8;aR=-2.8}
-   if(dude.mode==='think'){aR=-1.9;eR=-.5}
-   if(dude.mode==='inspect'){lean=.2;aR=-.5;eR=.8}
-   const sh={x:lean*18,y:-66},hip={x:lean*10,y:-35};
-   limb({x:sh.x,y:sh.y+3},{x:hip.x,y:hip.y},3.2);
-   function arm(side,angle,bend){const el={x:sh.x+Math.sin(angle)*27*side,y:sh.y+Math.cos(angle)*27};const hand={x:el.x+Math.sin(angle+bend)*25*side,y:el.y+Math.cos(angle+bend)*25};limb(sh,el,2.7);limb(el,hand,2.3);ctx.beginPath();ctx.arc(hand.x,hand.y,2.1,0,Math.PI*2);ctx.fill();}
-   arm(-1,aL,eL);arm(1,aR,eR);
-   function leg(side,angle,bend){const h={x:hip.x+side*2,y:hip.y},k={x:h.x+Math.sin(angle)*32,y:h.y+Math.cos(angle)*32},f={x:k.x+Math.sin(angle+bend)*30,y:k.y+Math.cos(angle+bend)*30};limb(h,k,3);limb(k,f,2.7);limb(f,{x:f.x+7,y:f.y+1},2.4);}
-   leg(-1,lL,kL);leg(1,lR,kR);
-   ctx.beginPath();ctx.arc(lean*20,-91,12.5,0,Math.PI*2);ctx.fill();
-   // one tiny eye gives the blank face a hint of awareness
-   ctx.shadowBlur=0;ctx.beginPath();ctx.arc(lean*20+4,-92,1.25,0,Math.PI*2);ctx.fill();
-   if(dude.gesture>0){limb(sh,{x:17,y:-95},2.6);dude.gesture=Math.max(0,dude.gesture-dt*.8);}
+function line(a,b,w,color='#dfe8f3'){c.strokeStyle=color;c.lineWidth=w;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke()}
+function curve(points,w,color){c.strokeStyle=color;c.lineWidth=w;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(points[0][0],points[0][1]);c.bezierCurveTo(points[1][0],points[1][1],points[2][0],points[2][1],points[3][0],points[3][1]);c.stroke()}
+function drawCharacter(dt){
+ const moving=soul.state==='walk',sitting=soul.state==='sit',sleeping=soul.state==='sleep',stretch=soul.state==='stretch',inspect=soul.state==='inspect';
+ const stride=moving?Math.sin(soul.phase):0,pace=moving?Math.min(1,Math.abs(soul.v)/90):0;
+ const bounce=moving?Math.abs(Math.sin(soul.phase*2))*2.4*pace:Math.sin(t*1.6)*.8;
+ const breath=Math.sin(t*1.45)*.8,lean=moving?clamp(soul.v/500,-.12,.12):inspect?.12:0;
+ const y=ground-bounce-(sleeping?0:0),x=soul.x;
+ c.save();c.translate(x,y);c.scale(soul.dir,1);
+ // The figure is a small, soft-edged person: layered coat, articulated limbs and a distinct head.
+ const hipY=-39,shoulderY=-70,headY=-99;
+ if(sleeping){
+   c.fillStyle='#cbd8e8';c.beginPath();c.ellipse(4,-16,26,10,-.08,0,Math.PI*2);c.fill();
+   curve([[-17,-19],[-5,-33],[17,-27],[25,-18]],5,'#cbd8e8');
+   c.fillStyle='#dfe8f3';c.beginPath();c.arc(-6,-29,9,0,Math.PI*2);c.fill();
+   c.strokeStyle='rgba(221,232,245,.7)';c.lineWidth=1.5;c.beginPath();c.moveTo(0,-37);c.lineTo(4,-41);c.moveTo(5,-44);c.lineTo(9,-48);c.stroke();
+ } else {
+   const hip={x:lean*18,y:hipY},shoulder={x:lean*28,y:shoulderY+breath};
+   // Legs are drawn behind the coat, with knee flex and shaped shoes.
+   function leg(side,ang,bend,back=false){
+     const hx=hip.x+side*5,hy=hip.y;
+     const k={x:hx+Math.sin(ang)*24,y:hy+Math.cos(ang)*25};
+     const ankle={x:k.x+Math.sin(ang+bend)*25,y:k.y+Math.cos(ang+bend)*25};
+     const shoe={x:ankle.x+9,y:ankle.y+1};
+     curve([[hx,hy],[hx+side*3,hy+10],[k.x+side*3,k.y-3],[k.x,k.y]],7,back?'#8292a7':'#d7e1ed');
+     line(k,ankle,5.5,back?'#8191a6':'#cbd7e6');
+     curve([[ankle.x-2,ankle.y],[ankle.x+2,ankle.y+5],[shoe.x-2,shoe.y+4],[shoe.x+3,shoe.y+2]],4.8,'#e5edf6');
+   }
+   if(sitting){leg(-1,-.95,.8);leg(1,1.0,-.8,true)}
+   else {leg(-1,stride*.7,Math.max(0,-stride)*.55,true);leg(1,-stride*.7,Math.max(0,stride)*.55)}
+   // Coat body: subtle waist taper and a raised collar, no stick-figure torso.
+   c.fillStyle='#b9c8da';c.beginPath();c.moveTo(shoulder.x-10,shoulder.y-1);c.quadraticCurveTo(shoulder.x,shoulder.y-7,shoulder.x+11,shoulder.y);c.lineTo(hip.x+9,hipY);c.quadraticCurveTo(hip.x,hipY+5,hip.x-9,hipY);c.closePath();c.fill();
+   c.fillStyle='#e2eaf4';c.beginPath();c.moveTo(shoulder.x-8,shoulder.y+1);c.lineTo(shoulder.x-2,shoulder.y+8);c.lineTo(hip.x-1,hipY-1);c.lineTo(hip.x-6,hipY-3);c.closePath();c.fill();
+   c.fillStyle='#71849b';c.beginPath();c.moveTo(shoulder.x-7,shoulder.y-2);c.lineTo(shoulder.x,shoulder.y-11);c.lineTo(shoulder.x+8,shoulder.y-2);c.lineTo(shoulder.x+3,shoulder.y+5);c.closePath();c.fill();
+   // Short scarf tail follows movement with a little lag.
+   curve([[shoulder.x-5,shoulder.y-5],[shoulder.x-17,shoulder.y-2],[shoulder.x-13+Math.sin(t*2)*4,shoulder.y+5],[shoulder.x-18+Math.sin(t*2.2)*5,shoulder.y+12]],3.5,'#8fa2b9');
+   function arm(side,angle,elbow){
+     const sh={x:shoulder.x+side*9,y:shoulderY+3},el={x:sh.x+Math.sin(angle)*19*side,y:sh.y+Math.cos(angle)*18},hand={x:el.x+Math.sin(angle+elbow)*17*side,y:el.y+Math.cos(angle+elbow)*18};
+     curve([[sh.x,sh.y],[sh.x+side*4,sh.y+7],[el.x-side*3,el.y-3],[el.x,el.y]],5.2,'#cbd7e6');
+     line(el,hand,4.2,'#dfe8f3');c.fillStyle='#e7eef7';c.beginPath();c.arc(hand.x,hand.y,3.1,0,Math.PI*2);c.fill();
+   }
+   let aa=-stride*.55,ab=stride*.5,ba=.12,bb=-.12;
+   if(sitting){aa=-.9;ab=-.4;ba=.7;bb=.8}
+   if(stretch){aa=-2.2;ab=-2.25;ba=.2;bb=-.2}
+   if(inspect){aa=-.1;ab=-1.2;ba=.7;bb=.1}
+   arm(-1,aa,ba);arm(1,ab,bb);
+   // Neck and head with a slightly asymmetric haircut and a small nose profile.
+   c.fillStyle='#d8e3ef';c.fillRect(shoulder.x-3,shoulderY-7,6,12);
+   c.fillStyle='#e4edf7';c.beginPath();c.ellipse(shoulder.x+2,headY+1,12.5,15,0,0,Math.PI*2);c.fill();
+   c.fillStyle='#8799af';c.beginPath();c.moveTo(shoulder.x-10,headY-4);c.quadraticCurveTo(shoulder.x-9,headY-19,shoulder.x+4,headY-17);c.quadraticCurveTo(shoulder.x+15,headY-13,shoulder.x+13,headY-3);c.quadraticCurveTo(shoulder.x+5,headY-9,shoulder.x-1,headY-8);c.quadraticCurveTo(shoulder.x-5,headY-2,shoulder.x-10,headY-4);c.fill();
+   c.fillStyle='#263447';c.beginPath();c.arc(shoulder.x+8,headY+2,1.25,0,Math.PI*2);c.fill();
+   if(soul.blink>0){c.strokeStyle='#263447';c.lineWidth=1.5;c.beginPath();c.moveTo(shoulder.x+6,headY+2);c.lineTo(shoulder.x+10,headY+2);c.stroke()}
+   // A narrow coat hem and two seams add shape without turning the character into a toy.
+   c.strokeStyle='rgba(62,78,99,.48)';c.lineWidth=1;c.beginPath();c.moveTo(hip.x-5,hipY-1);c.lineTo(hip.x-3,hipY-18);c.moveTo(hip.x+4,hipY-2);c.lineTo(hip.x+3,hipY-18);c.stroke();
  }
- ctx.restore();
- // soft contact shadow
- ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(x,ground+3,14+speed*5,3,0,0,Math.PI*2);ctx.fill();
+ c.restore();
 }
+function choose(state,duration,goal){soul.state=state;soul.age=0;soul.for=duration;if(goal!==undefined)soul.goal=goal}
 function update(dt){
- time+=dt;dude.elapsed+=dt;dude.phase+=dt*(5+Math.abs(dude.v)*.045);
- if(dude.jump>0)dude.jump=Math.max(0,dude.jump-dt*.95);
- if(time>dude.nextBlink){dude.blink=.12;dude.nextBlink=time+rand(2.5,5.5)}
- dude.blink=Math.max(0,dude.blink-dt);
- const m=dude.mode;
- if(m==='wander'||m==='follow'){
-   const dx=dude.target-dude.x;
-   if(Math.abs(dx)>12){const dir=Math.sign(dx);dude.look=dir;const desired=dir*(m==='follow'?135:78);dude.v+=(desired-dude.v)*Math.min(1,dt*1.7);}
-   else{dude.v*=Math.pow(.03,dt);if(Math.abs(dude.v)<2&&m==='follow')setMode('wander');}
-   if(m==='wander'&&dude.elapsed>dude.duration){const r=Math.random();if(r<.16)setMode('sit');else if(r<.27)setMode('jump');else if(r<.38)setMode('dance');else if(r<.48)setMode('sleep');else if(r<.62)setMode('wave');else{dude.target=rand(W*.08,W*.92);dude.duration=rand(2,5);dude.elapsed=0;}}
+ t+=dt;soul.age+=dt;soul.phase+=dt*(5+Math.abs(soul.v)*.045);soul.breath+=dt;
+ if(t>soul.nextBlink){soul.blink=.13;soul.nextBlink=t+rnd(2.2,5.4)}soul.blink=Math.max(0,soul.blink-dt);
+ const state=soul.state;
+ if(state==='walk'){
+   const dx=soul.goal-soul.x,dir=Math.sign(dx)||soul.dir;soul.dir=dir;
+   const desired=dir*72;soul.v+=(desired-soul.v)*Math.min(1,dt*1.25);
+   if(Math.abs(dx)<9||soul.age>soul.for){soul.v*=.4;choose('idle',rnd(1.7,4.5))}
  }else{
-   dude.v*=Math.pow(.025,dt);
-   if(dude.elapsed>dude.duration){if(m==='sleep')dude.energy=Math.min(1,dude.energy+.18);setMode('wander');dude.target=rand(W*.08,W*.92);}
+   soul.v*=Math.pow(.018,dt);
+   if(soul.age>soul.for){
+     const r=Math.random();
+     if(r<.44){soul.dir=Math.random()<.5?-1:1;choose('walk',rnd(2.5,6),rnd(W*.08,W*.92))}
+     else if(r<.61)choose('inspect',rnd(1.4,2.7));
+     else if(r<.74)choose('stretch',rnd(1.8,2.6));
+     else if(r<.85)choose('sit',rnd(3,6));
+     else if(r<.92)choose('sleep',rnd(5,9));
+     else choose('idle',rnd(2,4));
+   }
  }
- dude.x=clamp(dude.x+dude.v*dt,24,W-24);
- if(Math.abs(dude.v)>32&&time-lastStep>.42){lastStep=time;chirp(105,.045,'sine',.009)}
- props[0].rot+=props[0].vx*dt;props[0].vx*=Math.pow(.1,dt);
- if(Math.abs(dude.x-props[0].x)<30&&m==='inspect'&&dude.elapsed>.5){props[0].vx=dude.look*35;}
+ soul.x=clamp(soul.x+soul.v*dt,26,W-26);
+ if(soul.x<=27||soul.x>=W-27){soul.dir*=-1;choose('idle',2)}
 }
-function draw(){background(.016);props.forEach(drawProp);character(.016);}
-function frame(now){const dt=Math.min(.04,(now-last)/1000||.016);last=now;update(dt);draw();requestAnimationFrame(frame);}
-dude.target=W*.68;setMode('wander');requestAnimationFrame(frame);
+function frame(now){const dt=Math.min(.04,(now-last)/1000||.016);last=now;background(dt);update(dt);drawCharacter(dt);requestAnimationFrame(frame)}
+choose('idle',2.2);requestAnimationFrame(frame);
 })();
 </script>
 </body>
