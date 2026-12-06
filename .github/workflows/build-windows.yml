@@ -17,7 +17,7 @@ jobs:
         with:
           dotnet-version: 8.0.x
       - name: Publish lightweight test build (requires .NET 8 Desktop Runtime)
-        run: dotnet publish LivingWorld/LivingWorld.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o publish-light
+        run: dotnet publish LivingWorld/LivingWorld.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish-light
       - name: Upload lightweight test build
         uses: actions/upload-artifact@v4
         with:
