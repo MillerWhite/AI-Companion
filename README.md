@@ -1,22 +1,18 @@
-# LIVING WORLD — Browser Edition
+# Little Elsewhere
 
-A local, offline-first browser animation sandbox for Windows. The current prototype focuses on one large, featureless white stick figure on a black stage with a visible floor and four permanent props: a ball, cube, chair and table.
+A tiny autonomous animated character living in a quiet browser world.
 
 ## Run locally
+Open `index.html` in a modern browser. No server, build step, external library, API key or account is required.
 
-1. Download the repository (Code → Download ZIP) and extract it.
-2. Double-click `run.bat`.
-3. The browser opens `LivingWorld-Web/index.html`.
+## What is inside
+- Procedural Canvas character animation: walking, looking, waving, dancing, jumping, resting and sleeping.
+- Autonomous idle decisions and pointer interaction.
+- Atmospheric night scene with stars, moon glow, distant hills, floating particles and small props.
+- Optional synthesized sound effects using Web Audio (enabled by the user).
+- Responsive layout and no external assets.
 
-No .NET, SDK, server, external library, internet connection or account is required. The page uses local Canvas rendering and browser storage only. It can also be opened directly by double-clicking `LivingWorld-Web/index.html`.
+The character is an animated companion, not a sentient AI system. All simulation runs locally in the browser.
 
-## Interaction
-
-- The character acts autonomously: walking, running, jumping, waving, dancing, stretching, resting and investigating objects.
-- Move the mouse around the stage to attract its attention.
-- Click near the character to make it hop; click farther away to make it run toward the pointer.
-- Position and a small amount of state are saved in browser storage when available.
-
-## Project direction
-
-One character only. No face, HUD, menus or game interface. The character is designed to be prominent on screen. This is an early browser prototype: movement and object physics are procedural approximations and will be refined through testing and feedback. It is not sentient and does not use a cloud AI service.
+## GitHub Pages
+The `Deploy Pages` workflow publishes the root of `main` to GitHub Pages after each push.
