@@ -40,59 +40,51 @@ function background(dt){
 function line(a,b,w,color='#dfe8f3'){c.strokeStyle=color;c.lineWidth=w;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke()}
 function curve(points,w,color){c.strokeStyle=color;c.lineWidth=w;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(points[0][0],points[0][1]);c.bezierCurveTo(points[1][0],points[1][1],points[2][0],points[2][1],points[3][0],points[3][1]);c.stroke()}
 function drawCharacter(dt){
- const moving=soul.state==='walk',sitting=soul.state==='sit',sleeping=soul.state==='sleep',stretch=soul.state==='stretch',inspect=soul.state==='inspect';
- const stride=moving?Math.sin(soul.phase):0,pace=moving?Math.min(1,Math.abs(soul.v)/90):0;
- const bounce=moving?Math.abs(Math.sin(soul.phase*2))*2.4*pace:Math.sin(t*1.6)*.8;
- const breath=Math.sin(t*1.45)*.8,lean=moving?clamp(soul.v/500,-.12,.12):inspect?.12:0;
- const y=ground-bounce-(sleeping?0:0),x=soul.x;
- c.save();c.translate(x,y);c.scale(soul.dir,1);
- // The figure is a small, soft-edged person: layered coat, articulated limbs and a distinct head.
- const hipY=-39,shoulderY=-70,headY=-99;
+ const moving=soul.state==='walk',sitting=soul.state==='sit',sleeping=soul.state==='sleep',stretch=soul.state==='stretch',inspect=soul.state==='inspect',waving=soul.state==='wave',hopping=soul.state==='hop';
+ const p=soul.phase,gait=Math.sin(p),breath=Math.sin(t*1.65),speed=Math.min(1,Math.abs(soul.v)/85);
+ const bob=moving?(1-Math.cos(p*2))*2.2*speed:(hopping?Math.abs(Math.sin(soul.age*5))*8:breath*.9);
+ const lean=moving?clamp(soul.v/420,-.16,.16):(inspect?.10:stretch?-.05:0);
+ const x=soul.x,floor=ground-bob,white='#e3edf8',dim='#b9c9dc';
+ c.save();c.translate(x,floor);c.scale(soul.dir,1);c.lineCap='round';c.lineJoin='round';
+ const P=(x,y)=>({x,y}), joint=(a,r=2.8,col=white)=>{c.fillStyle=col;c.beginPath();c.arc(a.x,a.y,r,0,Math.PI*2);c.fill()};
+ const limb=(a,b,d,w=5,col=white)=>{c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.beginPath();c.moveTo(a.x,a.y);c.quadraticCurveTo(b.x,b.y,d.x,d.y);c.stroke()};
  if(sleeping){
-   c.fillStyle='#cbd8e8';c.beginPath();c.ellipse(4,-16,26,10,-.08,0,Math.PI*2);c.fill();
-   curve([[-17,-19],[-5,-33],[17,-27],[25,-18]],5,'#cbd8e8');
-   c.fillStyle='#dfe8f3';c.beginPath();c.arc(-6,-29,9,0,Math.PI*2);c.fill();
-   c.strokeStyle='rgba(221,232,245,.7)';c.lineWidth=1.5;c.beginPath();c.moveTo(0,-37);c.lineTo(4,-41);c.moveTo(5,-44);c.lineTo(9,-48);c.stroke();
- } else {
-   const hip={x:lean*18,y:hipY},shoulder={x:lean*28,y:shoulderY+breath};
-   // Legs are drawn behind the coat, with knee flex and shaped shoes.
-   function leg(side,ang,bend,back=false){
-     const hx=hip.x+side*5,hy=hip.y;
-     const k={x:hx+Math.sin(ang)*24,y:hy+Math.cos(ang)*25};
-     const ankle={x:k.x+Math.sin(ang+bend)*25,y:k.y+Math.cos(ang+bend)*25};
-     const shoe={x:ankle.x+9,y:ankle.y+1};
-     curve([[hx,hy],[hx+side*3,hy+10],[k.x+side*3,k.y-3],[k.x,k.y]],7,back?'#8292a7':'#d7e1ed');
-     line(k,ankle,5.5,back?'#8191a6':'#cbd7e6');
-     curve([[ankle.x-2,ankle.y],[ankle.x+2,ankle.y+5],[shoe.x-2,shoe.y+4],[shoe.x+3,shoe.y+2]],4.8,'#e5edf6');
-   }
-   if(sitting){leg(-1,-.95,.8);leg(1,1.0,-.8,true)}
-   else {leg(-1,stride*.7,Math.max(0,-stride)*.55,true);leg(1,-stride*.7,Math.max(0,stride)*.55)}
-   // Coat body: subtle waist taper and a raised collar, no stick-figure torso.
-   c.fillStyle='#b9c8da';c.beginPath();c.moveTo(shoulder.x-10,shoulder.y-1);c.quadraticCurveTo(shoulder.x,shoulder.y-7,shoulder.x+11,shoulder.y);c.lineTo(hip.x+9,hipY);c.quadraticCurveTo(hip.x,hipY+5,hip.x-9,hipY);c.closePath();c.fill();
-   c.fillStyle='#e2eaf4';c.beginPath();c.moveTo(shoulder.x-8,shoulder.y+1);c.lineTo(shoulder.x-2,shoulder.y+8);c.lineTo(hip.x-1,hipY-1);c.lineTo(hip.x-6,hipY-3);c.closePath();c.fill();
-   c.fillStyle='#71849b';c.beginPath();c.moveTo(shoulder.x-7,shoulder.y-2);c.lineTo(shoulder.x,shoulder.y-11);c.lineTo(shoulder.x+8,shoulder.y-2);c.lineTo(shoulder.x+3,shoulder.y+5);c.closePath();c.fill();
-   // Short scarf tail follows movement with a little lag.
-   curve([[shoulder.x-5,shoulder.y-5],[shoulder.x-17,shoulder.y-2],[shoulder.x-13+Math.sin(t*2)*4,shoulder.y+5],[shoulder.x-18+Math.sin(t*2.2)*5,shoulder.y+12]],3.5,'#8fa2b9');
-   function arm(side,angle,elbow){
-     const sh={x:shoulder.x+side*9,y:shoulderY+3},el={x:sh.x+Math.sin(angle)*19*side,y:sh.y+Math.cos(angle)*18},hand={x:el.x+Math.sin(angle+elbow)*17*side,y:el.y+Math.cos(angle+elbow)*18};
-     curve([[sh.x,sh.y],[sh.x+side*4,sh.y+7],[el.x-side*3,el.y-3],[el.x,el.y]],5.2,'#cbd7e6');
-     line(el,hand,4.2,'#dfe8f3');c.fillStyle='#e7eef7';c.beginPath();c.arc(hand.x,hand.y,3.1,0,Math.PI*2);c.fill();
-   }
-   let aa=-stride*.55,ab=stride*.5,ba=.12,bb=-.12;
-   if(sitting){aa=-.9;ab=-.4;ba=.7;bb=.8}
-   if(stretch){aa=-2.2;ab=-2.25;ba=.2;bb=-.2}
-   if(inspect){aa=-.1;ab=-1.2;ba=.7;bb=.1}
-   arm(-1,aa,ba);arm(1,ab,bb);
-   // Neck and head with a slightly asymmetric haircut and a small nose profile.
-   c.fillStyle='#d8e3ef';c.fillRect(shoulder.x-3,shoulderY-7,6,12);
-   c.fillStyle='#e4edf7';c.beginPath();c.ellipse(shoulder.x+2,headY+1,12.5,15,0,0,Math.PI*2);c.fill();
-   c.fillStyle='#8799af';c.beginPath();c.moveTo(shoulder.x-10,headY-4);c.quadraticCurveTo(shoulder.x-9,headY-19,shoulder.x+4,headY-17);c.quadraticCurveTo(shoulder.x+15,headY-13,shoulder.x+13,headY-3);c.quadraticCurveTo(shoulder.x+5,headY-9,shoulder.x-1,headY-8);c.quadraticCurveTo(shoulder.x-5,headY-2,shoulder.x-10,headY-4);c.fill();
-   c.fillStyle='#263447';c.beginPath();c.arc(shoulder.x+8,headY+2,1.25,0,Math.PI*2);c.fill();
-   if(soul.blink>0){c.strokeStyle='#263447';c.lineWidth=1.5;c.beginPath();c.moveTo(shoulder.x+6,headY+2);c.lineTo(shoulder.x+10,headY+2);c.stroke()}
-   // A narrow coat hem and two seams add shape without turning the character into a toy.
-   c.strokeStyle='rgba(62,78,99,.48)';c.lineWidth=1;c.beginPath();c.moveTo(hip.x-5,hipY-1);c.lineTo(hip.x-3,hipY-18);c.moveTo(hip.x+4,hipY-2);c.lineTo(hip.x+3,hipY-18);c.stroke();
+   const h=P(-20,-18);c.strokeStyle=white;c.lineWidth=4.8;c.beginPath();c.arc(h.x,h.y,11,0,Math.PI*2);c.stroke();
+   limb(P(-9,-12),P(4,-2),P(15,-13),5.5);limb(P(11,-12),P(23,-22),P(30,-12),4.6);
+   limb(P(-3,-8),P(-13,-1),P(-22,-7),4.5);limb(P(0,-8),P(9,1),P(18,-4),4.5);
+   c.strokeStyle='rgba(227,237,248,.7)';c.lineWidth=1.5;c.beginPath();c.moveTo(-24,-19);c.lineTo(-18,-19);c.stroke();c.restore();return;
  }
- c.restore();
+ const pelvis=P(lean*15,-42),chest=P(lean*27,-76+breath*.8),neck=P(chest.x+lean*3,-88+breath*.6);
+ const head=P(chest.x+lean*5+(inspect?2:0),-109+breath*.7+(moving?Math.sin(p*2)*1.5:0));
+ const tilt=(moving?gait*.055:Math.sin(t*.55)*.035)+(inspect?.13:stretch?-.08:0);
+ function leg(side,phase,front){
+   const hip=P(pelvis.x+side*4,pelvis.y);let knee,ankle;
+   if(sitting){knee=P(hip.x+side*16,-20);ankle=P(knee.x+side*17,-20)}
+   else {const swing=Math.sin(phase)*(moving?19:2.2),flight=Math.max(0,Math.cos(phase))*(moving?9:1);knee=P(hip.x+swing*.45,-20-flight*.5);ankle=P(hip.x+swing,-3-flight)}
+   limb(hip,P((hip.x+knee.x)/2+(front?1:-1)*2,(hip.y+knee.y)/2),knee,5.8,front?white:dim);
+   limb(knee,P((knee.x+ankle.x)/2+(front?2:-2),(knee.y+ankle.y)/2),ankle,5.2,front?white:dim);
+   joint(knee,2.7,front?white:dim);const toe=P(ankle.x+11,ankle.y+1);
+   limb(ankle,P(ankle.x+5,ankle.y+3),toe,4.2,front?white:dim);joint(toe,1.8,front?white:dim);
+ }
+ if(sitting){leg(-1,0,false);leg(1,0,true)}else{leg(-1,p+Math.PI,false);leg(1,p,true)}
+ limb(P(chest.x,chest.y+3),P((chest.x+pelvis.x)/2+Math.sin(t*1.2)*1.4,-59),pelvis,6.1);
+ joint(pelvis,3.2);joint(chest,3);limb(chest,neck,head,4.2);
+ c.save();c.translate(head.x,head.y);c.rotate(tilt);c.strokeStyle=white;c.lineWidth=4.8;c.beginPath();c.arc(0,0,13.2,0,Math.PI*2);c.stroke();
+ if(soul.blink>0){c.lineWidth=1.6;c.beginPath();c.moveTo(4,-2);c.lineTo(8,-2);c.stroke()}
+ else{c.fillStyle=white;c.beginPath();c.arc(6,-2,1.25,0,Math.PI*2);c.fill()}
+ c.strokeStyle='rgba(227,237,248,.8)';c.lineWidth=1.2;c.beginPath();c.arc(6,4,2.3,.25,1.65);c.stroke();c.restore();
+ function arm(side,phase,front){
+   const sh=P(chest.x+side*5,chest.y+5);let elbow,hand;
+   if(stretch){elbow=P(sh.x+side*9,-99);hand=P(sh.x+side*17,-116)}
+   else if(waving&&side===1){const a=Math.sin(soul.age*7);elbow=P(sh.x+side*12,-91);hand=P(elbow.x+side*(4+a*3),-108+a*3)}
+   else if(inspect&&side===1){elbow=P(sh.x+side*15,-66);hand=P(elbow.x+side*7,-83)}
+   else if(sitting){elbow=P(sh.x+side*13,-54);hand=P(elbow.x+side*13,-47)}
+   else{const swing=Math.sin(phase)*(moving?13:2.5);elbow=P(sh.x+side*11+swing*.48,-58+Math.max(0,Math.cos(phase))*2);hand=P(sh.x+side*17+swing,-48+Math.sin(phase+side)*2)}
+   limb(sh,P((sh.x+elbow.x)/2+side*2,(sh.y+elbow.y)/2),elbow,5.2,front?white:dim);
+   limb(elbow,P((elbow.x+hand.x)/2+side*1.2,(elbow.y+hand.y)/2),hand,4.6,front?white:dim);
+   joint(elbow,2.8,front?white:dim);joint(hand,2.6,front?white:dim);
+ }
+ arm(-1,p+Math.PI,false);arm(1,p,true);c.restore();
 }
 function choose(state,duration,goal){soul.state=state;soul.age=0;soul.for=duration;if(goal!==undefined)soul.goal=goal}
 function update(dt){
@@ -107,11 +99,13 @@ function update(dt){
    soul.v*=Math.pow(.018,dt);
    if(soul.age>soul.for){
      const r=Math.random();
-     if(r<.44){soul.dir=Math.random()<.5?-1:1;choose('walk',rnd(2.5,6),rnd(W*.08,W*.92))}
-     else if(r<.61)choose('inspect',rnd(1.4,2.7));
-     else if(r<.74)choose('stretch',rnd(1.8,2.6));
-     else if(r<.85)choose('sit',rnd(3,6));
-     else if(r<.92)choose('sleep',rnd(5,9));
+     if(r<.39){soul.dir=Math.random()<.5?-1:1;choose('walk',rnd(2.5,6.5),rnd(W*.08,W*.92))}
+     else if(r<.51)choose('inspect',rnd(1.2,2.5));
+     else if(r<.62)choose('stretch',rnd(1.7,2.5));
+     else if(r<.70)choose('wave',rnd(1.1,2.0));
+     else if(r<.78)choose('hop',rnd(.9,1.5));
+     else if(r<.86)choose('sit',rnd(3,6));
+     else if(r<.93)choose('sleep',rnd(5,9));
      else choose('idle',rnd(2,4));
    }
  }
