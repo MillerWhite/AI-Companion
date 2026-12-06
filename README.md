@@ -2,14 +2,18 @@
 
 A full-screen 2D autonomous world for Windows 11: pure black canvas, luminous white residents, expressive procedural gestures, autonomous goals, social behavior and persistent memory.
 
-## Run without installing .NET
+## Lightweight test build (recommended for quick testing)
 
-1. Open the **Actions** tab in this repository.
-2. Select the latest successful **Build LIVING WORLD** workflow run.
-3. Download the **LIVING-WORLD-Windows-x64** artifact and extract it.
-4. Run `LivingWorld.exe`.
+1. Install the **.NET 8 Desktop Runtime (x64)** once: https://aka.ms/dotnet/8.0/windowsdesktop-runtime-win-x64.exe
+2. Open the **Actions** tab in this repository.
+3. Select the latest successful **Build LIVING WORLD** workflow run.
+4. Download **LIVING-WORLD-Test-Light**, extract it and run `LivingWorld.exe`.
 
-The published executable is self-contained. .NET SDK/runtime installation is not required.
+This is a small framework-dependent executable. It requires the Desktop Runtime, but not the .NET SDK, Visual Studio or a source build.
+
+## Standalone build (no runtime installation)
+
+Download **LIVING-WORLD-Windows-x64** from the same workflow run. It includes the .NET runtime and is substantially larger, but runs on a clean Windows 11 PC.
 
 ## Run from source
 
