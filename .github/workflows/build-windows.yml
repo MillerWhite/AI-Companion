@@ -1,7 +1,12 @@
 name: Build LIVING WORLD
 on:
   push:
-    branches: [living-world-rebuild]
+    branches: [main]
+    paths:
+      - 'LivingWorld/**'
+      - '.github/workflows/build-windows.yml'
+      - 'run.bat'
+      - 'README.md'
   workflow_dispatch:
 jobs:
   build:
@@ -11,11 +16,12 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      - name: Publish Windows x64
-        run: dotnet publish LivingWorld/LivingWorld.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
-      - name: Upload build
+      - name: Publish self-contained Windows x64
+        run: dotnet publish LivingWorld/LivingWorld.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
+      - name: Upload ready-to-run app
         uses: actions/upload-artifact@v4
         with:
           name: LIVING-WORLD-Windows-x64
-          path: publish/
-          retention-days: 14
+          path: publish/LivingWorld.exe
+          if-no-files-found: error
+          retention-days: 30
